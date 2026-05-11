@@ -1,0 +1,258 @@
+# World War Simulation — Project Brief
+### Real-World Map | Current Geopolitics | Full AI Autonomy
+
+---
+
+## Overview
+A pure AI simulation of modern world war played out on a **real interactive world map** (Google Maps style). Real countries, real borders, real geopolitical relationships — all factions are AI-controlled and act fully autonomously. The user watches the simulation unfold with no control over outcomes.
+
+---
+
+## Map & Rendering
+
+### Technology
+- **Leaflet.js** — open-source, Google Maps-style interactive map (zoom, pan, click)
+- **GeoJSON** — real country borders rendered as polygon overlays on the map
+  - Source: Natural Earth Data or `https://github.com/datasets/geo-countries` (public domain)
+- Countries are colored by faction/owner and update in real time as territory changes hands
+- Smooth transitions when territory changes ownership
+
+### Map Features
+- Fully pannable and zoomable world map
+- Country borders as interactive polygons
+- Color-coded by controlling faction (with opacity to show conflict zones)
+- City markers for capitals and major strategic cities
+- Visual indicators for:
+  - Active conflicts (flashing border / red overlay)
+  - Nuclear strikes (explosion animation + fallout zone overlay)
+  - Alliance lines between factions
+  - Army movement paths
+  - Missile/nuke launch arcs
+
+---
+
+## Starting Geopolitical State
+
+Simulate the **real 2025–2026 geopolitical landscape** as the starting condition:
+
+### Major Factions (AI-Controlled)
+| Faction | Notes |
+|---|---|
+| United States | NATO leader, global power projection, large nuclear arsenal |
+| Russia | Active conflict posture, large nuclear arsenal, strained economy |
+| China | Rising power, large military, Taiwan focus, economic leverage |
+| European Union | NATO members, collective defense, no unified military command |
+| NATO (collective) | Can act as bloc or fracture into individual nations |
+| India | Growing power, nuclear armed, border tensions with China/Pakistan |
+| Pakistan | Nuclear armed, complex relationship with India and China |
+| North Korea | Small but nuclear, unpredictable personality profile |
+| Iran | Regional power, proxy networks, near-nuclear capability |
+| Israel | Undeclared nuclear capability, high aggression in region |
+| Saudi Arabia / Gulf States | Economic power, military dependence on US |
+| Brazil / Global South | Neutral bloc, can shift alignment |
+| Japan / South Korea | US-aligned, advanced military, no nukes |
+| Ukraine | Active war footing, NATO-supplied |
+| Taiwan | Contested status, major flashpoint |
+
+> Factions can fracture (e.g., EU splits into individual nations under pressure) or merge (e.g., NATO activates collective defense)
+
+### Starting Relationships
+Pre-load real alliances, rivalries, and tensions:
+- NATO mutual defense pact
+- Russia–China strategic partnership
+- US–Japan–South Korea security umbrella
+- India–Pakistan hostility
+- China–Taiwan flashpoint status
+- Iran proxy network (Hezbollah, Houthis, etc.)
+- Russia–Ukraine active war
+
+---
+
+## AI Faction Behavior
+
+### Personality Profiles (based on real-world doctrine)
+Each country has a tuned personality profile reflecting real strategic culture:
+
+```json
+{
+  "north_korea": {
+    "aggression": 0.85,
+    "nuclear_willingness": 0.75,
+    "risk_tolerance": 0.9,
+    "expansionism": 0.3,
+    "loyalty": 0.2
+  },
+  "united_states": {
+    "aggression": 0.5,
+    "nuclear_willingness": 0.15,
+    "risk_tolerance": 0.4,
+    "expansionism": 0.6,
+    "loyalty": 0.7
+  }
+}
+```
+
+### Decision Loop (per faction per tick)
+1. **Perceive** — assess visible military positions, economic state, alliance status, threats
+2. **Evaluate** — score all available actions via utility functions weighted by personality
+3. **Decide** — pick action (with randomness to prevent determinism)
+4. **Act** — execute: move troops, launch strike, propose deal, sanction, etc.
+
+### AI Memory
+- Tracks past attacks, broken alliances, betrayals
+- Remembers who helped or abandoned them in previous conflicts
+- Threat model updates dynamically as the simulation progresses
+
+You are the strategic command of [Country].
+Doctrine: [aggressive / defensive / diplomatic]
+Current situation: [territory, military strength, active wars, alliances, economy]
+Nuclear status: [arsenal size, launch readiness]
+Available actions: [list]
+Return JSON: { "action": "...", "target": "...", "reasoning": "...", "public_statement": "..." }
+```
+- Use `claude-sonnet-4-20250514`, max_tokens 600
+- Rate-limit to one call per faction per N ticks
+- Display `public_statement` in the event log as faction "announcements"
+
+---
+
+## Military System
+
+### Unit Types
+- **Ground Forces** — army strength value per country, can occupy territory
+- **Naval Forces** — control sea lanes, enable amphibious operations, carry missiles
+- **Air Forces** — strike capability, air superiority, strategic bombing
+- **Missiles** — conventional and nuclear, range-limited by country capability
+- **Proxy Forces** — irregular units funded by a major faction in another country
+
+### Combat Resolution
+- Strength comparison with terrain, supply, morale, and tech modifiers
+- Naval blockades can starve economies
+- Air superiority affects ground combat outcomes
+- Cyber attacks (optional) can disable enemy infrastructure without military action
+
+### Supply & Attrition
+- Armies require supply lines back to home territory
+- Cut supply = strength decay over time
+- Economic strength fuels army regeneration rate
+
+---
+
+## Nuclear Weapons System
+
+### Who Has Nukes
+Pre-loaded with real-world nuclear arsenals (approximate):
+| Country | Warheads (approx) | Delivery |
+|---|---|---|
+| Russia | ~5,500 | ICBM, SLBM, Air |
+| USA | ~5,500 | ICBM, SLBM, Air |
+| China | ~500 | ICBM, SLBM |
+| France | ~290 | SLBM, Air |
+| UK | ~225 | SLBM |
+| Pakistan | ~170 | Missile, Air |
+| India | ~170 | Missile, Air |
+| Israel | ~90 (undeclared) | Missile, Air |
+| North Korea | ~50 | Missile |
+| Iran | 0 (near threshold) | — |
+
+### Nuclear Decision AI
+Factions only consider nuclear use when:
+- Existential threat detected (capital about to fall, >70% territory lost)
+- First-strike doctrine is part of personality profile
+- Conventional options are exhausted
+- Alliance guarantees have failed
+
+Nuclear use triggers:
+- **Tactical nukes** — battlefield use, limited yield, high escalation risk
+- **Strategic nukes** — city/infrastructure targeting, massive casualties, near-certain retaliation
+- **MAD logic** — factions with large arsenals model mutual destruction and use it as deterrent
+
+### Nuclear Effects on Map
+- Strike zone shown as expanding circle overlay on Leaflet map
+- Fallout zone renders as semi-transparent red/orange polygon
+- Affected cities lose population/economic value permanently
+- Radiation fallout affects neighboring countries (diplomatic consequences)
+- Global event: "Nuclear winter" modifier reduces all factions' economic output if threshold exceeded
+
+### Escalation Ladder
+```
+Conventional War
+  → Tactical Nuclear Threat (warning shot)
+    → Tactical Nuclear Use
+      → Strategic Nuclear Exchange
+        → Full MAD Scenario (simulation end condition)
+```
+
+---
+
+## Diplomacy & Alliances
+
+- Factions propose alliances, trade deals, ceasefires, and ultimatums
+- Alliance acceptance depends on: shared enemies, relative strength, loyalty stat, past history
+- NATO Article 5 logic: attack on one member triggers collective response evaluation
+- Sanctions: economic damage modeled as reduced resource output
+- UN-style emergency sessions: major events can trigger multilateral negotiations (flavor/log events)
+- Factions can fracture: e.g., Hungary breaks from EU, or a US isolationist shift reduces alliance reliability
+
+---
+
+## Economy & Resources
+
+Each country has:
+- **GDP score** — drives military production rate
+- **Energy resources** — oil, gas (Russia/Gulf as leverage points)
+- **Trade routes** — can be disrupted by naval power
+- **Sanctions impact** — reduces GDP, slows military regeneration
+
+Economy affects:
+- How fast armies are rebuilt after losses
+- Whether a faction can sustain a long war
+- Diplomatic leverage (economic deals, aid, debt)
+
+---
+
+## UI & Observability
+
+### Map View
+- Full Leaflet.js interactive world map
+- Country polygons color-coded by controlling faction
+- Zoom into conflict zones for detail
+- Click a country to see its full stats panel
+
+### HUD Overlays (toggleable)
+- Alliance lines
+- Military strength indicators
+- Nuclear launch arcs (when fired)
+- Supply line routes
+- Fallout zones
+- Economic heat map
+
+### Event Log (sidebar)
+- Real-time feed of simulation events:
+  - "Russia has invaded Ukraine (again)"
+  - "China launches amphibious assault on Taiwan"
+  - "North Korea detonates tactical nuclear device near Seoul"
+  - "NATO invokes Article 5"
+  - "India and Pakistan enter nuclear standoff"
+- If LLM reasoning enabled: faction "statements" appear here
+
+### Simulation Controls
+- Speed: Slow / Normal / Fast / Instant
+- Pause / Resume / Step
+- Start configuration panel:
+  - Map scenario (default: current 2026 geopolitics)
+  - Enable/disable nuclear weapons
+  - Enable/disable LLM faction reasoning
+  - Randomize faction personalities (alt-history mode)
+
+---
+
+## End Conditions
+- **World Domination** — one faction controls >60% of global GDP or territory
+- **Nuclear Annihilation** — MAD threshold crossed, simulation ends with summary
+- **Stalemate / Cold War** — no major changes for N ticks, simulation ends
+- **Multipolar Equilibrium** — factions stabilize into balance of power (emergent)
+
+---
+
+Note - this is just a simple explanation of what I want, if there is any feature that might make the game better then add it, I need the ai to be detailed and game to be fun, nothing else matters 

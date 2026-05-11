@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WW3 — World War Simulator</title>
+  <link rel="preconnect" href="https://rsms.me/" />
+  <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top global nav (Apple-style: ultra-thin, near-black) -->
+  <header id="globalNav">
+    <div class="nav-left">
+      <span class="brand-glyph">◴</span>
+      <span class="brand-name">WW3 Simulator</span>
+      <span class="nav-sep">·</span>
+      <span class="nav-link" id="dayCounter">Day 1</span>
+      <span class="nav-link" id="speedLabel">Slow</span>
+    </div>
+    <div class="nav-center">
+      <div class="doomsday">
+        <span class="doomsday-label">Doomsday</span>
+        <span class="doomsday-time" id="doomsdayTime">11:58</span>
+        <span class="doomsday-dot" id="doomsdayDot"></span>
+      </div>
+    </div>
+    <div class="nav-right">
+      <button class="btn-utility" id="btnReset">Restart</button>
+      <button class="btn-utility" id="btnAbout">About</button>
+    </div>
+  </header>
+
+  <!-- Sub-nav strip (frosted) -->
+  <div id="subNav">
+    <div class="sub-nav-title">World Theater</div>
+    <div class="sub-nav-stats">
+      <span class="stat" title="Active wars"><span class="stat-dot warlike"></span><span id="statWars">0</span> wars</span>
+      <span class="stat" title="Casualties"><span class="stat-dot casualty"></span><span id="statCasualties">0</span> dead</span>
+      <span class="stat" title="Nukes launched"><span class="stat-dot nuke"></span><span id="statNukes">0</span> nukes</span>
+      <span class="stat" title="Alliances"><span class="stat-dot ally"></span><span id="statAlliances">0</span> alliances</span>
+      <span class="stat" title="Tension level"><span class="stat-dot tension"></span><span id="statTension">Calm</span></span>
+    </div>
+    <div class="sub-nav-cta">
+      <button class="btn-pill-ghost" id="btnPause">Pause</button>
+      <button class="btn-pill" id="btnStep">Step</button>
+    </div>
+  </div>
+
+  <!-- Map -->
+  <main id="mapContainer">
+    <div id="map"></div>
+
+    <!-- Floating left: event log -->
+    <aside id="eventLog">
+      <div class="panel-head">
+        <span class="panel-title">Live Wire</span>
+        <span class="panel-sub">Real-time intelligence feed</span>
+      </div>
+      <div id="eventList" class="event-list"></div>
+    </aside>
+
+    <!-- Floating right: country detail / faction announcements -->
+    <aside id="rightPanel">
+      <div id="countryPanel" class="panel-card">
+        <div class="panel-head">
+          <span class="panel-title">Briefing</span>
+          <span class="panel-sub">Click any country</span>
+        </div>
+        <div id="countryBody" class="panel-body empty">
+          <p class="muted">Select a nation on the map to view its dossier — leadership, arsenal, alliances, and doctrine.</p>
+        </div>
+      </div>
+      <div id="announcePanel" class="panel-card">
+        <div class="panel-head">
+          <span class="panel-title">Announcements</span>
+          <span class="panel-sub">Heads of state speak</span>
+        </div>
+        <div id="announceList" class="announce-list"></div>
+      </div>
+    </aside>
+
+    <!-- Bottom news ticker -->
+    <div id="newsticker">
+      <div class="ticker-tag">BREAKING</div>
+      <div class="ticker-track" id="tickerTrack">Awaiting first dispatches…</div>
+    </div>
+
+    <!-- Bottom controls (floating sticky bar — Apple style) -->
+    <div id="floatingBar">
+      <div class="speed-stack">
+        <button class="speed-btn active" data-speed="slow">Slow</button>
+        <button class="speed-btn" data-speed="normal">Normal</button>
+        <button class="speed-btn" data-speed="fast">Fast</button>
+        <button class="speed-btn" data-speed="instant">Instant</button>
+      </div>
+      <div class="view-stack">
+        <span class="stack-label">View</span>
+        <button class="view-btn active" data-view="flag">Flags</button>
+        <button class="view-btn" data-view="bloc">Blocs</button>
+        <button class="view-btn" data-view="economy">Economy</button>
+      </div>
+      <div class="layer-stack">
+        <button class="layer-btn active" data-layer="attacks">Attack arrows</button>
+        <button class="layer-btn" data-layer="fallout">Fallout</button>
+      </div>
+      <div class="audio-stack">
+        <button class="audio-btn" id="btnMusic" title="Toggle music">🔊</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Splash / start screen -->
+  <div id="splash" class="splash">
+    <div class="splash-card">
+      <div class="splash-eyebrow">Geopolitical AI Sandbox</div>
+      <h1 class="splash-title">World War III.<br/>Press play.</h1>
+      <p class="splash-lede">Real countries. Real arsenals. Real grudges. Watch tensions simmer, alliances harden, and conflict unfold on a live world map. You don't decide. You witness.</p>
+      <div class="splash-options">
+        <label class="opt"><input type="checkbox" id="optNukes" checked /> <span>Nuclear weapons enabled</span></label>
+        <label class="opt"><input type="checkbox" id="optBlackSwans" checked /> <span>Black-swan events (pandemics, asteroid, AI uprising)</span></label>
+        <label class="opt"><input type="checkbox" id="optChaos" /> <span>Chaos mode — randomized personalities</span></label>
+        <label class="opt"><input type="checkbox" id="optLLM" /> <span>AI-generated leader statements (downloads ~200 MB small open-source model on first run)</span></label>
+        <label class="opt"><input type="checkbox" id="optMusic" checked /> <span>Background music (classical during peace, war themes during conflict)</span></label>
+      </div>
+      <div class="splash-cta">
+        <button class="btn-pill big" id="btnStart">Begin Simulation</button>
+        <span class="splash-fine">All factions are autonomous · No outcome is scripted</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- End-game modal -->
+  <div id="endModal" class="splash hidden">
+    <div class="splash-card endcard">
+      <div class="splash-eyebrow" id="endTag">Simulation Over</div>
+      <h1 class="splash-title" id="endTitle">The Smoke Clears</h1>
+      <p class="splash-lede" id="endSummary"></p>
+      <div id="endStats" class="end-stats"></div>
+      <div class="splash-cta">
+        <button class="btn-pill big" id="btnRestart">Run It Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Animation/effect canvas overlay -->
+  <div id="fxLayer"></div>
+
+  <!-- AI brain status pill (only visible if LLM enabled) -->
+  <div id="llmStatus" class="llm-status hidden">
+    <span class="llm-dot"></span>
+    <span id="llmStatusText">AI brain loading…</span>
+  </div>
+
+  <!-- Audio: classical (peace) + war themes -->
+  <audio id="audioPeace1" src="music/YTDown_YouTube_Beethoven-Minuet-in-G_Media_zSXRJwspGU0_009_128k.mp3" preload="auto" loop></audio>
+  <audio id="audioPeace2" src="music/YTDown_YouTube_Mozart-Eine-kleine-Nacht-Musik-Allegro_Media_fpG_P7UqCXY_007_128k.mp3" preload="auto" loop></audio>
+  <audio id="audioWar1"   src="music/YTDown_YouTube_Hearts-of-Iron-IV-Bring-Forth-the-Tanks_Media_D51212LJum8_008_128k.mp3" preload="auto" loop></audio>
+  <audio id="audioWar2"   src="music/YTDown_YouTube_Media_FnK6dyxUpyE_009_128k.mp3" preload="auto" loop></audio>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="ui.js"></script>
+  <script src="audio.js"></script>
+  <script type="module" src="llm.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
